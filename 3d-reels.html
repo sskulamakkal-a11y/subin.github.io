@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>3D Motion Reels | Subin</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #080808; --bg2: #0f0f0f; --bg3: #161616;
+    --border: rgba(255,255,255,0.07);
+    --accent: #C8FF00;
+    --text: #f0ede8; --muted: rgba(240,237,232,0.45); --faint: rgba(240,237,232,0.12);
+    --font-display: 'Syne', sans-serif; --font-mono: 'DM Mono', monospace;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body { background: var(--bg); color: var(--text); font-family: var(--font-display); overflow-x: hidden; }
+  body::before {
+    content: ''; position: fixed; inset: 0; z-index: 1000; pointer-events: none; opacity: 0.4;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.035'/%3E%3C/svg%3E");
+  }
+
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 500;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 24px 48px; background: rgba(8,8,8,0.85);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+  .nav-logo { font-size: 18px; font-weight: 800; letter-spacing: -0.02em; color: var(--text); text-decoration: none; }
+  .nav-logo span { color: var(--accent); }
+  .nav-back {
+    display: flex; align-items: center; gap: 10px; font-family: var(--font-mono); font-size: 12px;
+    color: var(--muted); text-decoration: none; letter-spacing: 0.04em;
+    padding: 8px 18px; border: 1px solid var(--border); border-radius: 2px;
+    transition: border-color 0.2s, color 0.2s, background 0.2s;
+  }
+  .nav-back:hover { border-color: var(--accent); color: var(--text); background: rgba(200,255,0,0.06); }
+
+  .case-header {
+    min-height: 34vh; display: flex; flex-direction: column; justify-content: flex-end;
+    padding: 150px 48px 48px; position: relative; overflow: hidden; border-bottom: 1px solid var(--border);
+  }
+  .case-header-bg {
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse 70% 60% at 80% 20%, rgba(200,255,0,0.07) 0%, transparent 70%),
+                radial-gradient(ellipse 50% 50% at 15% 80%, rgba(200,255,0,0.03) 0%, transparent 60%);
+  }
+  .case-eyebrow {
+    font-family: var(--font-mono); font-size: 11px; color: var(--accent); letter-spacing: 0.12em;
+    text-transform: uppercase; margin-bottom: 20px; display: flex; align-items: center; gap: 12px; position: relative;
+  }
+  .case-eyebrow::before { content: ''; width: 32px; height: 1px; background: var(--accent); }
+  .case-title {
+    font-size: clamp(36px, 5.5vw, 76px); font-weight: 800; line-height: 1; letter-spacing: -0.03em;
+    position: relative; max-width: 900px;
+  }
+  .case-title em { color: var(--accent); font-style: normal; }
+
+  /* REEL GRID */
+  .reels-section { padding: 72px 48px 90px; }
+  .reel-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 22px;
+    perspective: 1200px;
+  }
+  .reel-tile {
+    --rx: 0deg; --ry: 0deg;
+    position: relative; display: block; aspect-ratio: 9 / 14; border-radius: 10px; overflow: hidden;
+    text-decoration: none; color: var(--text);
+    background:
+      radial-gradient(circle at var(--gx) var(--gy), rgba(200,255,0,0.22) 0%, transparent 55%),
+      linear-gradient(160deg, #141414, #0a0a0a);
+    border: 1px solid var(--border);
+    transform: perspective(900px) rotateX(var(--rx)) rotateY(var(--ry)) translateY(0) scale(1);
+    transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.35s, border-color 0.3s, box-shadow 0.45s;
+    will-change: transform;
+  }
+  .reel-tile::before {
+    content: ''; position: absolute; inset: 0;
+    background: repeating-linear-gradient(135deg, transparent 0 14px, rgba(255,255,255,0.018) 14px 15px);
+  }
+  .tile-num {
+    position: absolute; left: 18px; top: 14px; font-size: 64px; font-weight: 800; letter-spacing: -0.04em;
+    color: rgba(240,237,232,0.1); line-height: 1; transition: color 0.3s;
+  }
+  .tile-kind {
+    position: absolute; left: 18px; bottom: 20px; font-family: var(--font-mono); font-size: 10px;
+    letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted);
+  }
+  .tile-ig { position: absolute; right: 16px; top: 18px; color: var(--muted); transition: color 0.3s; }
+  .tile-play {
+    position: absolute; right: 16px; bottom: 14px; width: 42px; height: 42px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center; padding-left: 2px;
+    border: 1px solid var(--faint); color: var(--text);
+    transition: background 0.3s, color 0.3s, border-color 0.3s, transform 0.4s cubic-bezier(0.16,1,0.3,1);
+  }
+
+  /* Hover pop */
+  .reel-grid:hover .reel-tile:not(:hover) { opacity: 0.4; transform: perspective(900px) scale(0.965); }
+  .reel-tile:hover, .reel-tile:focus-visible {
+    transform: perspective(900px) rotateX(var(--rx)) rotateY(var(--ry)) translateY(-14px) scale(1.07);
+    border-color: rgba(200,255,0,0.55); z-index: 5; outline: none;
+    box-shadow: 0 40px 60px -25px rgba(0,0,0,0.9), 0 0 0 1px rgba(200,255,0,0.15), 0 0 50px -10px rgba(200,255,0,0.25);
+  }
+  .reel-tile:hover .tile-num, .reel-tile:focus-visible .tile-num { color: rgba(200,255,0,0.35); }
+  .reel-tile:hover .tile-ig, .reel-tile:focus-visible .tile-ig { color: var(--accent); }
+  .reel-tile:hover .tile-play, .reel-tile:focus-visible .tile-play {
+    background: var(--accent); color: #080808; border-color: var(--accent); transform: scale(1.12);
+  }
+
+  .follow-row { margin-top: 56px; display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+  .follow-btn {
+    display: inline-flex; align-items: center; gap: 10px; font-family: var(--font-mono); font-size: 12px;
+    padding: 14px 26px; background: var(--accent); color: #080808; border-radius: 2px; text-decoration: none;
+    font-weight: 500; letter-spacing: 0.04em; transition: opacity 0.2s;
+  }
+  .follow-btn:hover { opacity: 0.85; }
+  .back-btn {
+    display: inline-flex; align-items: center; gap: 10px; font-family: var(--font-mono); font-size: 12px;
+    padding: 14px 26px; color: var(--text); border: 1px solid var(--border); border-radius: 2px;
+    text-decoration: none; letter-spacing: 0.04em; transition: border-color 0.2s, background 0.2s;
+  }
+  .back-btn:hover { border-color: var(--accent); background: rgba(200,255,0,0.06); }
+  .follow-note { font-family: var(--font-mono); font-size: 12px; color: var(--muted); }
+
+  /* LIGHTBOX */
+  .lightbox {
+    position: fixed; inset: 0; z-index: 2000; display: none; align-items: center; justify-content: center;
+    background: rgba(5,5,5,0.88); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  }
+  .lightbox.open { display: flex; }
+  .lb-inner { display: flex; flex-direction: column; align-items: center; gap: 16px; animation: lbIn 0.4s cubic-bezier(0.16,1,0.3,1); }
+  @keyframes lbIn { from { opacity: 0; transform: translateY(24px) scale(0.96); } to { opacity: 1; transform: none; } }
+  .lb-frame {
+    width: min(400px, 92vw); height: min(680px, 74vh); border: 1px solid var(--border); border-radius: 10px;
+    background: #fff; overflow: hidden;
+  }
+  .lb-frame { transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.28s ease; }
+  .lb-frame.out-next { transform: perspective(900px) translateX(-70px) rotateY(18deg) scale(0.93); opacity: 0; }
+  .lb-frame.out-prev { transform: perspective(900px) translateX(70px) rotateY(-18deg) scale(0.93); opacity: 0; }
+  .lb-frame.in-next { animation: inNext 0.5s cubic-bezier(0.16, 1, 0.3, 1); }
+  .lb-frame.in-prev { animation: inPrev 0.5s cubic-bezier(0.16, 1, 0.3, 1); }
+  @keyframes inNext { from { transform: perspective(900px) translateX(70px) rotateY(-18deg) scale(0.93); opacity: 0; } to { transform: perspective(900px) none; opacity: 1; } }
+  @keyframes inPrev { from { transform: perspective(900px) translateX(-70px) rotateY(18deg) scale(0.93); opacity: 0; } to { transform: perspective(900px) none; opacity: 1; } }
+  .lb-count { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.1em; color: var(--muted); min-width: 56px; text-align: center; }
+  .lb-frame iframe { width: 100%; height: 100%; border: none; display: block; }
+  .lb-bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; justify-content: center; }
+  .lb-btn {
+    font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.04em; color: var(--text);
+    background: rgba(255,255,255,0.05); border: 1px solid var(--border); border-radius: 2px;
+    padding: 10px 18px; cursor: pointer; text-decoration: none; transition: border-color 0.2s, background 0.2s, color 0.2s;
+  }
+  .lb-btn:hover { border-color: var(--accent); background: rgba(200,255,0,0.08); }
+  .lb-btn.primary { background: var(--accent); color: #080808; border-color: var(--accent); }
+  .lb-btn.primary:hover { opacity: 0.85; background: var(--accent); }
+
+  footer {
+    padding: 28px 48px; border-top: 1px solid var(--border); display: flex; align-items: center;
+    justify-content: space-between; font-family: var(--font-mono); font-size: 11px; color: var(--muted);
+    flex-wrap: wrap; gap: 12px;
+  }
+
+  @media (max-width: 640px) {
+    nav { padding: 18px 24px; }
+    .case-header, .reels-section, footer { padding-left: 24px; padding-right: 24px; }
+    .reel-grid { grid-template-columns: repeat(2, 1fr); gap: 14px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .reel-tile, .tile-play { transition: none; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <a href="index.html" class="nav-logo">SUBIN<span>.</span></a>
+  <a href="index.html" class="nav-back">← Back to Main Page</a>
+</nav>
+
+<section class="case-header">
+  <div class="case-header-bg"></div>
+  <div class="case-eyebrow">Project 06 — 3D Motion Loop</div>
+  <h1 class="case-title">3D Motion <em>Reels.</em></h1>
+</section>
+
+<section class="reels-section">
+  <div class="reel-grid" id="reelGrid">
+    <a class="reel-tile" style="--gx:20%;--gy:25%;" href="https://www.instagram.com/reel/DXYpnGVk5Tk/" target="_blank" rel="noopener" data-embed="https://www.instagram.com/reel/DXYpnGVk5Tk/embed/" aria-label="Play Reel 01">
+      <span class="tile-num">01</span>
+      <span class="tile-kind">Reel</span>
+      <span class="tile-play"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span>
+      <span class="tile-ig"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="0.8" fill="currentColor"/></svg></span>
+    </a>
+    <a class="reel-tile" style="--gx:75%;--gy:20%;" href="https://www.instagram.com/reel/C7Wk8zOPtWU/" target="_blank" rel="noopener" data-embed="https://www.instagram.com/reel/C7Wk8zOPtWU/embed/" aria-label="Play Reel 02">
+      <span class="tile-num">02</span>
+      <span class="tile-kind">Reel</span>
+      <span class="tile-play"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span>
+      <span class="tile-ig"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="0.8" fill="currentColor"/></svg></span>
+    </a>
+    <a class="reel-tile" style="--gx:40%;--gy:70%;" href="https://www.instagram.com/reel/CzavzXysuvV/" target="_blank" rel="noopener" data-embed="https://www.instagram.com/reel/CzavzXysuvV/embed/" aria-label="Play Reel 03">
+      <span class="tile-num">03</span>
+      <span class="tile-kind">Reel</span>
+      <span class="tile-play"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span>
+      <span class="tile-ig"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="0.8" fill="currentColor"/></svg></span>
+    </a>
+    <a class="reel-tile" style="--gx:85%;--gy:60%;" href="https://www.instagram.com/reel/CzRK4e-v5YU/" target="_blank" rel="noopener" data-embed="https://www.instagram.com/reel/CzRK4e-v5YU/embed/" aria-label="Play Reel 04">
+      <span class="tile-num">04</span>
+      <span class="tile-kind">Reel</span>
+      <span class="tile-play"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span>
+      <span class="tile-ig"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="0.8" fill="currentColor"/></svg></span>
+    </a>
+    <a class="reel-tile" style="--gx:30%;--gy:80%;" href="https://www.instagram.com/reel/Cx8IEQXPqrH/" target="_blank" rel="noopener" data-embed="https://www.instagram.com/reel/Cx8IEQXPqrH/embed/" aria-label="Play Reel 05">
+      <span class="tile-num">05</span>
+      <span class="tile-kind">Reel</span>
+      <span class="tile-play"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span>
+      <span class="tile-ig"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="0.8" fill="currentColor"/></svg></span>
+    </a>
+    <a class="reel-tile" style="--gx:60%;--gy:35%;" href="https://www.instagram.com/reel/CqcyzXlgC2Y/" target="_blank" rel="noopener" data-embed="https://www.instagram.com/reel/CqcyzXlgC2Y/embed/" aria-label="Play Reel 06">
+      <span class="tile-num">06</span>
+      <span class="tile-kind">Reel</span>
+      <span class="tile-play"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span>
+      <span class="tile-ig"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="0.8" fill="currentColor"/></svg></span>
+    </a>
+    <a class="reel-tile" style="--gx:15%;--gy:55%;" href="https://www.instagram.com/reel/Cp7dgkhgdOy/" target="_blank" rel="noopener" data-embed="https://www.instagram.com/reel/Cp7dgkhgdOy/embed/" aria-label="Play Reel 07">
+      <span class="tile-num">07</span>
+      <span class="tile-kind">Reel</span>
+      <span class="tile-play"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span>
+      <span class="tile-ig"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="0.8" fill="currentColor"/></svg></span>
+    </a>
+    <a class="reel-tile" style="--gx:70%;--gy:85%;" href="https://www.instagram.com/p/CpkbBozvRhJ/" target="_blank" rel="noopener" data-embed="https://www.instagram.com/p/CpkbBozvRhJ/embed/" aria-label="Play Post 08">
+      <span class="tile-num">08</span>
+      <span class="tile-kind">Post</span>
+      <span class="tile-play"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span>
+      <span class="tile-ig"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="0.8" fill="currentColor"/></svg></span>
+    </a>
+    <a class="reel-tile" style="--gx:50%;--gy:30%;" href="https://www.instagram.com/p/CpfAYSNPNkQ/?img_index=3" target="_blank" rel="noopener" data-embed="https://www.instagram.com/p/CpfAYSNPNkQ/embed/" aria-label="Play Post 09">
+      <span class="tile-num">09</span>
+      <span class="tile-kind">Post</span>
+      <span class="tile-play"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span>
+      <span class="tile-ig"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="0.8" fill="currentColor"/></svg></span>
+    </a>
+  </div>
+
+  <div class="follow-row">
+    <a class="back-btn" href="index.html">← Back to main page</a>
+    <a class="follow-btn" href="https://www.instagram.com/subins_3d_world?utm_source=qr&amp;jplx=cXlsaTN1Z2k5MWht" target="_blank" rel="noopener">Follow @subins_3d_world ↗</a>
+    <span class="follow-note">Hover a reel to preview it, click to play it here.</span>
+  </div>
+</section>
+
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Reel player">
+  <div class="lb-inner">
+    <div class="lb-frame"><iframe id="lbFrame" src="about:blank" allow="autoplay; encrypted-media; fullscreen" allowfullscreen loading="lazy" title="Instagram reel"></iframe></div>
+    <div class="lb-bar">
+      <button class="lb-btn" id="lbPrev" type="button">← Prev</button>
+      <span class="lb-count" id="lbCount">01 / 09</span>
+      <a class="lb-btn primary" id="lbOpen" href="#" target="_blank" rel="noopener">Open on Instagram ↗</a>
+      <button class="lb-btn" id="lbNext" type="button">Next →</button>
+      <button class="lb-btn" id="lbClose" type="button">Close ✕</button>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <div>© 2024 Subin — Motion Graphics &amp; 3D · Bangalore, India</div>
+  <a href="index.html#work" class="nav-back" style="border:none;padding:0;">← Back to all work</a>
+</footer>
+
+<script>
+  const tiles = Array.from(document.querySelectorAll('.reel-tile'));
+  const lb = document.getElementById('lightbox');
+  const frame = document.getElementById('lbFrame');
+  const openLink = document.getElementById('lbOpen');
+  let current = 0;
+
+  // 3D tilt on hover (mouse only)
+  tiles.forEach(t => {
+    t.addEventListener('mousemove', e => {
+      const r = t.getBoundingClientRect();
+      const x = (e.clientX - r.left) / r.width - 0.5;
+      const y = (e.clientY - r.top) / r.height - 0.5;
+      t.style.setProperty('--ry', (x * 12) + 'deg');
+      t.style.setProperty('--rx', (-y * 12) + 'deg');
+    });
+    t.addEventListener('mouseleave', () => {
+      t.style.setProperty('--rx', '0deg'); t.style.setProperty('--ry', '0deg');
+    });
+  });
+
+  const lbFrameWrap = document.querySelector('.lb-frame');
+  const lbCount = document.getElementById('lbCount');
+  let busy = false;
+
+  function load(i) {
+    current = (i + tiles.length) % tiles.length;
+    frame.src = tiles[current].dataset.embed;
+    openLink.href = tiles[current].href;
+    lbCount.textContent = String(current + 1).padStart(2, '0') + ' / ' + String(tiles.length).padStart(2, '0');
+  }
+  function show(i) {
+    load(i);
+    lb.classList.add('open');
+  }
+  // Next / Prev with a subtle 3D slide
+  function go(dir) {
+    if (busy) return;
+    busy = true;
+    const d = dir > 0 ? 'next' : 'prev';
+    lbFrameWrap.classList.remove('in-next', 'in-prev');
+    lbFrameWrap.classList.add('out-' + d);
+    setTimeout(() => {
+      load(current + dir);
+      lbFrameWrap.classList.remove('out-' + d);
+      lbFrameWrap.classList.add('in-' + d);
+      setTimeout(() => { lbFrameWrap.classList.remove('in-' + d); busy = false; }, 500);
+    }, 280);
+  }
+  function hide() {
+    lb.classList.remove('open');
+    frame.src = 'about:blank';   // stops playback
+  }
+
+  tiles.forEach((t, i) => t.addEventListener('click', e => {
+    e.preventDefault();
+    show(i);
+  }));
+  document.getElementById('lbClose').addEventListener('click', hide);
+  document.getElementById('lbPrev').addEventListener('click', () => go(-1));
+  document.getElementById('lbNext').addEventListener('click', () => go(1));
+  lb.addEventListener('click', e => { if (e.target === lb) hide(); });
+  document.addEventListener('keydown', e => {
+    if (!lb.classList.contains('open')) return;
+    if (e.key === 'Escape') hide();
+    if (e.key === 'ArrowRight') go(1);
+    if (e.key === 'ArrowLeft') go(-1);
+  });
+</script>
+</body>
+</html>
