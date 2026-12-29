@@ -415,9 +415,9 @@
   .vis-anim { position: absolute; inset: 0; }
 
   .project-name {
-    font-size: 18px; font-weight: 700;
-    letter-spacing: -0.01em; margin-bottom: 8px;
-    line-height: 1.2;
+    font-size: clamp(26px, 2.4vw, 34px); font-weight: 800;
+    letter-spacing: -0.02em; margin-bottom: 24px;
+    line-height: 1.15;
   }
   .project-desc {
     font-family: var(--font-mono); font-size: 12px;
@@ -721,6 +721,40 @@
     0% { transform: translateX(0); }
     100% { transform: translateX(-50%); }
   }
+
+  /* ===== MOBILE / TABLET ===== */
+  @media (max-width: 860px) {
+    nav { padding: 16px 24px; }
+    .nav-links { gap: 18px; }
+    .hero { padding: 0 24px 44px; }
+    .hero-name { font-size: clamp(56px, 18vw, 120px); }
+    .hero-bottom { flex-direction: column; align-items: flex-start; gap: 32px; }
+    .hero-stats { gap: 28px; flex-wrap: wrap; }
+    .scroll-indicator { display: none; }
+    .about, .work, .process, .contact { padding: 80px 24px; }
+    .reel-section { padding: 64px 24px; grid-template-columns: 1fr; gap: 36px; }
+    .about, .contact { grid-template-columns: 1fr; gap: 48px; }
+    .about > *, .contact > *, .reel-section > * { min-width: 0; }
+    .work-header { flex-direction: column; align-items: flex-start; gap: 16px; margin-bottom: 40px; }
+    .projects-grid { grid-template-columns: 1fr; }
+    .work-subtitle { text-align: left; max-width: none; }
+    .process-steps { grid-template-columns: 1fr; }
+    .process-step { border-right: none; border-bottom: 1px solid var(--border); padding: 32px 24px; }
+    footer { padding: 24px; flex-direction: column; align-items: flex-start; gap: 12px; }
+  }
+  @media (max-width: 560px) {
+    .nav-links { gap: 14px; }
+    .nav-links a { font-size: 11px; }
+    .nav-links a[href="#process"] { display: none; }
+    .nav-cta { padding: 7px 12px; }
+    .hero-eyebrow { font-size: 10px; }
+    .skill-row { flex-wrap: wrap; gap: 6px 14px; }
+  }
+  /* Touch screens: no custom cursor */
+  @media (hover: none), (pointer: coarse) {
+    * { cursor: auto !important; }
+    .cursor { display: none !important; }
+  }
 </style>
 </head>
 <body>
@@ -997,7 +1031,6 @@
         </svg>
       </div>
       <div class="project-name">Project 1 - Saas</div>
-      <div class="project-desc">MultiplAI — a SaaS product explainer bringing the platform's core workflow to life through animated UI, onboarding, and feature walkthroughs.</div>
       <div class="project-meta">
         <div class="project-tools">
           <span class="tool-chip">After Effects</span>
@@ -1048,7 +1081,6 @@
         </svg>
       </div>
       <div class="project-name">Project 2 - Event Trailer</div>
-      <div class="project-desc">Full motion system — logo reveal, animated lower thirds, title cards, and a 15-sec brand ident with music. End-to-end.</div>
       <div class="project-meta">
         <div class="project-tools">
           <span class="tool-chip">After Effects</span>
@@ -1108,7 +1140,6 @@
         </svg>
       </div>
       <div class="project-name">Project 3</div>
-      <div class="project-desc">One concept. Three executions: 6s hook, 15s story, 30s conversion. Shows strategic thinking alongside motion craft.</div>
       <div class="project-meta">
         <div class="project-tools">
           <span class="tool-chip">After Effects</span>
@@ -1149,10 +1180,11 @@
         </svg>
       </div>
       <div class="project-name">Podcast Intro animations</div>
-      <div class="project-desc">A 60-sec piece driven entirely by expressive type. Rhythm, scale, and timing synced to audio. Pure motion craft.</div>
       <div class="project-meta">
         <div class="project-tools">
           <span class="tool-chip">After Effects</span>
+          <span class="tool-chip">Premiere Pro</span>
+          <span class="tool-chip">Photoshop</span>
         </div>
         <div class="project-arrow">↗</div>
       </div>
@@ -1200,7 +1232,6 @@
         </svg>
       </div>
       <div class="project-name">Podcast Teaser</div>
-      <div class="project-desc">Fintech metrics transformed into animated charts, counters, and maps. Language-neutral. Globally marketable.</div>
       <div class="project-meta">
         <div class="project-tools">
           <span class="tool-chip">After Effects</span>
@@ -1254,7 +1285,6 @@
         </div>
       </div>
       <div class="project-name">3D Motion Loop — Abstract</div>
-      <div class="project-desc">Seamlessly looping 3D animation with precise lighting, materials, and compositing. Where 3D meets motion.</div>
       <div class="project-meta">
         <div class="project-tools">
           <span class="tool-chip">Blender</span>
@@ -1461,7 +1491,7 @@
   document.querySelectorAll('.project-card').forEach(card => {
     card.addEventListener('click', () => {
       if (card.dataset.link) {
-        window.open(card.dataset.link, '_blank');
+        window.location.href = card.dataset.link;
         return;
       }
       const brief = card.querySelector('.project-brief');
